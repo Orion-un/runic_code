@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Код жизни на рунах</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Manrope:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e0e12;
+  --ink:#c8c8cc;
+  --dim:#8a8a94;
+  --gold:#d4af37;
+  --line:rgba(212,175,55,.22);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'Manrope',system-ui,sans-serif;
+  font-weight:300;
+  overflow-x:hidden;
+}
+body.locked{overflow:hidden}
+h1,h2,h3,.serif{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500}
+.hidden{display:none}
+
+/* ---------- Пролог ---------- */
+#warp{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  transition:opacity 1.4s ease;
+}
+#warp.gone{opacity:0}
+#prolog{
+  position:fixed;inset:0;z-index:5;
+  display:flex;align-items:center;justify-content:center;
+  transition:opacity 1.6s ease;
+}
+#prolog.gone{opacity:0;pointer-events:none}
+.prolog-inner{
+  text-align:center;padding:0 24px;position:relative;z-index:2;
+  transition:opacity 1s ease;
+}
+.prolog-inner.fade{opacity:0;pointer-events:none}
+.prolog-inner p{
+  font-family:'Cormorant Garamond',Georgia,serif;
+  font-size:clamp(20px,3vw,28px);
+  line-height:1.7;color:var(--ink);
+  margin-bottom:14px;
+}
+.prolog-inner p:nth-child(2){color:var(--dim)}
+.btn{
+  display:inline-block;margin-top:34px;
+  background:transparent;color:var(--gold);
+  border:1px solid var(--line);
+  padding:16px 42px;border-radius:2px;
+  font-family:'Cormorant Garamond',Georgia,serif;
+  font-size:19px;letter-spacing:.14em;text-transform:uppercase;
+  cursor:pointer;transition:all .5s ease;
+}
+.btn:hover{border-color:var(--gold);box-shadow:0 0 30px rgba(212,175,55,.15);letter-spacing:.2em}
+
+/* ---------- Отсчёт рун ---------- */
+#countdown{
+  position:fixed;inset:0;z-index:6;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;gap:5vw;
+}
+#countdown span{
+  font-family:'Cormorant Garamond',Georgia,serif;
+  font-size:min(17vw,110px);color:var(--gold);
+  opacity:0;transform:scale(.6);
+  transition:opacity .8s ease,transform .8s ease;
+  text-shadow:0 0 34px rgba(212,175,55,.55);
+}
+#countdown span.on{opacity:1;transform:scale(1)}
+
+/* ---------- Основной сайт ---------- */
+main{opacity:0;transition:opacity 1.6s ease}
+main.on{opacity:1}
+section{max-width:760px;margin:0 auto;padding:13vh 24px}
+.star{color:var(--gold);text-align:center;letter-spacing:.6em;margin-bottom:26px}
+h1{
+  font-size:clamp(34px,6vw,58px);color:#e8e6df;
+  text-align:center;line-height:1.15;letter-spacing:.04em;
+}
+.date{
+  text-align:center;color:var(--gold);letter-spacing:.5em;
+  margin:22px 0 30px;font-size:15px;
+}
+.hero-sub{text-align:center;color:var(--dim);font-size:16px;letter-spacing:.06em}
+.arrow{
+  text-align:center;color:var(--dim);margin-top:60px;
+  animation:float 2.4s ease-in-out infinite;font-size:20px;
+}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+
+.locked-box{text-align:center}
+.locked-box h2{font-size:clamp(26px,4vw,36px);color:#e8e6df;margin-bottom:22px}
+.locked-box p{color:var(--dim);max-width:520px;margin:0 auto;line-height:1.8}
+
+/* Карточки рун */
+.rune-cards{transition:filter 1.2s ease}
+.rune-cards.locked{filter:blur(10px);user-select:none;pointer-events:none}
+.cards-row{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+@media(max-width:700px){.cards-row{grid-template-columns:1fr}}
+.card{
+  border:1px solid var(--line);border-radius:4px;
+  padding:38px 22px;text-align:center;
+  transition:border-color .5s ease,box-shadow .5s ease;
+}
+.card:hover{border-color:var(--gold);box-shadow:0 0 40px rgba(212,175,55,.08)}
+.card .glyph{font-size:52px;color:var(--gold);text-shadow:0 0 26px rgba(212,175,55,.4);margin-bottom:16px}
+.card .tag{font-size:12px;letter-spacing:.25em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
+.card h3{font-size:26px;color:#e8e6df;margin-bottom:12px}
+.card p{color:var(--ink);font-size:15px;line-height:1.7}
+
+/* Разбор рун */
+.rune-detail .glyph{
+  font-size:76px;color:var(--gold);text-align:center;
+  text-shadow:0 0 40px rgba(212,175,55,.45);margin-bottom:10px;
+}
+.rune-detail h2{
+  font-size:clamp(32px,5vw,44px);color:#e8e6df;text-align:center;margin-bottom:8px;
+}
+.rune-detail .tag{
+  text-align:center;font-size:13px;letter-spacing:.3em;text-transform:uppercase;
+  color:var(--dim);margin-bottom:48px;
+}
+.rune-detail h3{
+  font-size:22px;color:var(--gold);margin:40px 0 16px;letter-spacing:.04em;
+}
+.rune-detail p{line-height:1.9;color:var(--ink);margin-bottom:16px}
+
+/* Синергия */
+.synergy h2{text-align:center;font-size:clamp(28px,4vw,38px);color:#e8e6df;margin-bottom:18px}
+.synergy{text-align:center}
+.synergy p{line-height:1.9;color:var(--ink);margin:0 auto 16px;max-width:640px}
+.quote{
+  font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;
+  font-size:clamp(22px,3.4vw,30px);color:var(--gold);
+  margin:52px 0 18px;line-height:1.5;
+}
+.code-final{color:var(--dim);letter-spacing:.2em;text-transform:uppercase;font-size:14px}
+
+/* Блоки */
+.blocks-head{text-align:center;margin-bottom:14px}
+.blocks-head h2{font-size:clamp(28px,4vw,38px);color:#e8e6df}
+.blocks-head .sub{color:var(--dim);margin-top:12px}
+.blocks-note{
+  text-align:center;color:var(--gold);font-size:14px;
+  letter-spacing:.12em;margin-bottom:40px;opacity:.85;
+}
+.block{
+  border:1px solid var(--line);border-radius:4px;
+  margin-bottom:16px;overflow:hidden;
+  transition:border-color .5s ease;
+}
+.block:hover{border-color:var(--gold)}
+.block .head{
+  display:flex;align-items:center;gap:18px;
+  padding:22px 26px;cursor:pointer;
+}
+.block .num{
+  font-family:'Cormorant Garamond',Georgia,serif;
+  font-size:26px;color:var(--gold);min-width:34px;
+}
+.block .name{font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;color:#e8e6df;flex:1}
+.block .sign{
+  color:var(--dim);font-size:22px;transition:transform .5s ease,color .5s ease;
+}
+.block.open .sign{transform:rotate(45deg);color:var(--gold)}
+.block .body{
+  display:grid;grid-template-rows:0fr;
+  transition:grid-template-rows .7s ease;
+}
+.block .body > div{overflow:hidden}
+.block .body p{padding:0 26px 26px 78px;line-height:1.85;color:var(--ink)}
+.block.open .body{grid-template-rows:1fr}
+@media(max-width:560px){.block .body p{padding-left:26px}}
+
+/* Письмо */
+.letter-box{text-align:center}
+.letter-box h2{font-size:clamp(28px,4vw,38px);color:#e8e6df;margin-bottom:14px}
+.letter-box .sub{color:var(--dim);margin-bottom:8px}
+#letter{
+  opacity:0;transform:translateY(24px);
+  transition:opacity 1.4s ease,transform 1.4s ease;
+}
+#letter.on{opacity:1;transform:none}
+.letter{
+  font-family:'Cormorant Garamond',Georgia,serif;
+  font-size:clamp(19px,2.6vw,24px);line-height:1.85;color:var(--ink);
+}
+.letter p{margin-bottom:22px}
+.sign-line{color:var(--dim);font-style:italic;margin-top:34px}
+
+/* Футер */
+footer{text-align:center;padding:80px 24px 60px;color:var(--dim);font-size:14px;letter-spacing:.08em}
+
+/* Появление по скроллу */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity 1.2s ease,transform 1.2s ease}
+.reveal.visible{opacity:1;transform:none}
+</style>
+</head>
+<body class="locked">
+
+<canvas id="warp"></canvas>
+
+<!-- Пролог -->
+<div id="prolog">
+  <div class="prolog-inner">
+    <p>Сегодня случится ещё одно магическое чудо.</p>
+    <p>Двадцать четыре знака давно знают имя, о котором шепчут звёзды.</p>
+    <p>Руны укажут путь в этой жизни — когда ты будешь готова.</p>
+    <button class="btn" id="touchBtn">Коснуться рун</button>
+  </div>
+</div>
+
+<!-- Отсчёт -->
+<div id="countdown" class="hidden">
+  <span>ᚦ</span><span>ᚢ</span><span>ᚠ</span>
+</div>
+
+<main>
+
+  <!-- Имя -->
+  <section class="reveal">
+    <div class="star">✦</div>
+    <h1>Кошлакова<br>Ольга Олеговна</h1>
+    <div class="date">30 · 11 · 1996</div>
+    <p class="hero-sub">Двадцать четыре знака. Три выпали тебе.</p>
+    <div class="arrow">▾</div>
+  </section>
+
+  <!-- Замок -->
+  <section class="reveal locked-box">
+    <h2>Твой код скрыт</h2>
+    <p>Рунам можно доверять то, что ты давно о себе знаешь, но боялась произнести вслух. Когда будешь готова — открой.</p>
+    <button class="btn" id="revealBtn">Разгадать личность</button>
+  </section>
+
+  <!-- Карточки -->
+  <section class="rune-cards locked reveal" id="runeCards">
+    <div class="cards-row">
+      <div class="card">
+        <div class="glyph">ᚲ</div>
+        <div class="tag">руна сущности</div>
+        <h3>Кано</h3>
+        <p>Твой внутренний огонь — светить, а не сжигать.</p>
+      </div>
+      <div class="card">
+        <div class="glyph">ᛜ</div>
+        <div class="tag">руна личности</div>
+        <h3>Ингуз</h3>
+        <p>Твоя сила роста — то, что ты сеешь, прорастает.</p>
+      </div>
+      <div class="card">
+        <div class="glyph">ᚨ</div>
+        <div class="tag">золотая руна</div>
+        <h3>Ансуз</h3>
+        <p>Твой талисман — слово. С ним тебе везёт.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="star reveal">✦</div>
+
+  <!-- Кано -->
+  <section class="rune-detail reveal" id="runes">
+    <div class="glyph">ᚲ</div>
+    <h2>Кано</h2>
+    <div class="tag">руна сущности</div>
+    <h3>Что несёт руна</h3>
+    <p>В старшем футарке Кано означает «факел». Это руна света, который не сжигает, а освещает: творческой энергии, ясности, способности раскрывать себя и видеть суть вещей там, где другие видят только темноту.</p>
+    <h3>Как это ложится на тебя</h3>
+    <p>Твоя сущность — тёплый огонь. Ты одна из тех, рядом с кем становится светлее и спокойнее: люди интуитивно тянутся к твоему теплу, даже когда сами не понимают почему.</p>
+    <p>Твоя сила — не в том, чтобы кричать о себе, а в том, чтобы мягко высвечивать правду: в людях, в ситуациях, в чувствах. Ты умеешь разглядеть в человеке то, что он сам в себе ещё не заметил. Это не случайность — это твоя природа. Просто помни: факелу не нужно доказывать, что он горит. Он горит — и этого достаточно.</p>
+  </section>
+
+  <!-- Ингуз -->
+  <section class="rune-detail reveal">
+    <div class="glyph">ᛜ</div>
+    <h2>Ингуз</h2>
+    <div class="tag">руна личности</div>
+    <h3>Что несёт руна</h3>
+    <p>Ингуз — руна бога Инга, знак плодородия, завершённого цикла и созревшего плода. Она говорит о накопленной силе, которая готова перейти в результат: всё, что зрело внутри, приходит время собрать.</p>
+    <h3>Как это ложится на тебя</h3>
+    <p>Как личность ты — человек роста. Ты не стоишь на месте никогда: даже когда кажется, что ты просто живёшь, внутри что-то растёт, зреет, вызревает в новый уровень.</p>
+    <p>Ты умеешь доводить начатое до плода — и в делах, и в отношениях. Вокруг тебя люди будто начинают расти сами: рядом с тобой им хочется становиться лучше. Твоя особенность — завершённость: ты не бросаешь на середине то, что важно. И когда ты решила, что пришло время перемен, — они приходят. Обычно раньше, чем все ожидают.</p>
+  </section>
+
+  <!-- Ансуз -->
+  <section class="rune-detail reveal">
+    <div class="glyph">ᚨ</div>
+    <h2>Ансуз</h2>
+    <div class="tag">золотая руна</div>
+    <h3>Что несёт руна</h3>
+    <p>Ансуз — руна Одина, руна слова, знака и послания. Древние считали её даром божественного дыхания: вдохновением, мудростью, переданной через речь. Это талисман тех, кто меняет мир — разговором.</p>
+    <h3>Как это ложится на тебя</h3>
+    <p>Твоя золотая руна обещает удачу через слово. Тебе везёт, когда ты говоришь: честно, вовремя, от сердца. Слова, которые ты произносишь людям, остаются с ними надолго — это твоя суперсила, и она сильнее, чем ты думаешь.</p>
+    <p>Когда сомневаешься в решении — говори вслух: Ансуз подсказывает, что ответ придёт в разговоре, в неожиданном послании, в чьей-то фразе, которая окажется именно той. Твой талисман на этот год — простая вещь: сказать то, что давно хотела сказать. Кому угодно. Даже себе.</p>
+  </section>
+
+  <div class="star reveal">✦✦✦</div>
+
+  <!-- Синергия -->
+  <section class="synergy reveal">
+    <h2>Как три руны работают вместе</h2>
+    <p>У тебя редкая связка: огонь, рост и слово. Кано даёт тебе свет — внутренний, не для показа. Ингуз превращает этот свет в движение: ты не стоишь на месте, ты зреешь, растёшь и тянешь за собой тех, кто рядом.</p>
+    <p>А Ансуз соединяет первое и второе: она учит тебя говорить о том, что ты видишь и чувствуешь. Без Ансуз Кано был бы просто тёплым человеком, а Ингуз — просто упорным. Вместе же получается формула: ты светишь, растёшь — и умеешь об этом сказать так, что свет становится заметным другим.</p>
+    <div class="quote">«То, что во мне горит, прорастает и находит слова»</div>
+    <div class="code-final">Это и есть твой код</div>
+  </section>
+
+  <!-- Блоки -->
+  <section class="reveal">
+    <div class="blocks-head">
+      <h2>Разбор по блокам</h2>
+      <p class="sub">Четыре грани одной руны — и одна, обращённая к будущему</p>
+    </div>
+    <div class="blocks-note">коснёшься желаемого блока — откроешь истину</div>
+
+    <div class="block">
+      <div class="head"><span class="num">I</span><span class="name">Характер</span><span class="sign">+</span></div>
+      <div class="body"><div><p>Ты — человек тёплого огня. Не вспышка, а очаг: рядом с тобой спокойно, тепло и не страшно быть собой. При этом внутри — стержень: ты знаешь, что для тебя важно, и редко отступаешь от этого. Твоя мягкость — не слабость, а выбор: ты можешь быть твёрдой, когда это по-настоящему нужно.</p></div></div>
+    </div>
+    <div class="block">
+      <div class="head"><span class="num">II</span><span class="name">Сильные стороны</span><span class="sign">+</span></div>
+      <div class="body"><div><p>Ты видишь людей насквозь — но не для того, чтобы судить, а чтобы понять. Ты умеешь доводить начатое до конца, когда другая половина мира уже бросила. И умеешь находить слова, которые лечат: после разговора с тобой людям становится легче. Это редкий дар — не путать с умением красиво говорить. Ты говоришь честно, и потому красиво.</p></div></div>
+    </div>
+    <div class="block">
+      <div class="head"><span class="num">III</span><span class="name">Теневая сторона</span><span class="sign">+</span></div>
+      <div class="body"><div><p>У каждого огня есть тень. Твоя — в том, что ты отдаёшь больше, чем берёшь. Тебе бывает трудно попросить о помощи: кажется, что «сама справлюсь». И — что все должны справляться так же, как ты, а когда не справляются, внутри что-то сжимается. Это не злость, это усталость того, кто долго держал свет для других.</p></div></div>
+    </div>
+    <div class="block">
+      <div class="head"><span class="num">IV</span><span class="name">Что стоит принять в себе</span><span class="sign">+</span></div>
+      <div class="body"><div><p>Прими, что тебе тоже можно уставать. Что факелу, который светит всем, иногда нужно тепло для себя. Просить о помощи — не слабость, а доверие. И то, что ты не обязана быть сильной всегда, — не делает тебя слабой никогда.</p></div></div>
+    </div>
+    <div class="block">
+      <div class="head"><span class="num">V</span><span class="name">Пожелание на год</span><span class="sign">+</span></div>
+      <div class="body"><div><p>Этот год — год Ингуз: время собирать плоды того, что зрело долго. Доверь себе то, что начала, — доведи до конца. Говори вслух то, что давно держишь в себе: одна честная фраза откроет больше дверей, чем месяц раздумий. И помни: руны не предсказывают судьбу — они напоминают, кто ты. А ты — свет, который растёт.</p></div></div>
+    </div>
+  </section>
+
+  <!-- Письмо -->
+  <section class="letter-box reveal">
+    <h2>Код прочитан. Осталось последнее…</h2>
+    <p class="sub">Три руны выпали. Одна — от меня</p>
+    <button class="btn" id="letterBtn">Открыть письмо</button>
+  </section>
+
+  <section id="letter" class="hidden">
+    <div class="star">✦</div>
+    <div class="letter">
+      <p>Есть люди, чьё появление в жизни не случайно. Ты — именно из них. Ты прекрасный человек, и это не комплимент — это констатация. Ты загадочная, как ночные руны: не всё в тебе видно сразу, и именно поэтому к тебе хочется возвращаться. В тебе есть глубина, которую не каждый умеет разглядеть. Но те, кто разглядел, — уже не забывают.</p>
+      <p>Твоё появление в моей жизни играет особую роль. С тобой что-то встало на свои места, а что-то — наоборот, красиво перевернулось. Ты стала не просто частью моей жизни, а частью того, кто я есть.</p>
+      <p>И вот что я хочу, чтобы ты знала и помнила всегда: я рядом. Не «буду рядом, если понадобится» — просто рядом. Всегда. Когда тебе нужен совет — я подскажу. Когда нужен проводник — я покажу путь. Когда нужны слова или тишина — я буду там. А когда не нужно ничего, кроме присутствия, — я буду просто сидеть рядом, и этого будет достаточно.</p>
+      <p>Я горжусь тем, что могу чувствовать этот мир на одной волне с тобой. Пусть руны, которые выпали тебе сегодня, напоминают тебе о том, что ты — свет. А мой маленький вклад в этот свет — держать его, когда тебе захочется устать.</p>
+      <p>Ты остаёшься и останешься моей душой.</p>
+      <p class="sign-line">— от человека, который просто благодарен тебе за тебя.</p>
+    </div>
+    <div class="star">✦</div>
+  </section>
+
+  <footer>Код жизни на рунах · сделано с душой для тебя</footer>
+
+</main>
+
+<script>
+(function(){
+  /* ---------- Звёздное поле и варп ---------- */
+  var cv=document.getElementById('warp');
+  var ctx=cv.getContext('2d');
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var W,H,CX,CY,maxR,stars=[],last=performance.now();
+  var mode='calm',t0=0,raf=null;
+
+  function makeStar(){
+    return {
+      a:Math.random()*Math.PI*2,
+      r:Math.random()*maxR,
+      sp:.25+.75*Math.random(),
+      gold:Math.random()<.18,
+      ph:Math.random()*Math.PI*2
+    };
+  }
+  function resize(){
+    W=window.innerWidth;H=window.innerHeight;
+    cv.width=W*dpr;cv.height=H*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    CX=W/2;CY=H/2;
+    maxR=Math.hypot(W,H)/2+60;
+    var n=W<640?220:420;
+    stars=[];
+    for(var i=0;i<n;i++)stars.push(makeStar());
+  }
+  window.addEventListener('resize',resize);
+  resize();
+
+  function smooth(x){return x*x*(3-2*x);}
+  function speedAt(t){
+    if(t<1.8)return smooth(t/1.8);
+    if(t<4.6)return 1;
+    if(t<6.4)return 1-smooth((t-4.6)/1.8);
+    return 0;
+  }
+
+  function draw(now){
+    var dt=Math.min((now-last)/1000,.05);
+    last=now;
+    var time=now/1000;
+    ctx.clearRect(0,0,W,H);
+
+    for(var i=0;i<stars.length;i++){
+      var s=stars[i];
+      if(mode==='calm'){
+        s.r+=4*dt;
+        if(s.r>maxR)s.r=0;
+        var x=CX+Math.cos(s.a)*s.r,y=CY+Math.sin(s.a)*s.r;
+        var al=.22+.4*(.5+.5*Math.sin(time*1.5+s.ph));
+        ctx.beginPath();
+        ctx.fillStyle=s.gold?'rgba(212,175,55,'+al+')':'rgba(200,200,210,'+(al*.8)+')';
+        ctx.arc(x,y,s.gold?1.3:1,0,6.283);
+        ctx.fill();
+      }else{
+        var mult=speedAt((now-t0)/1000);
+        var spd=(40+320*s.sp)*mult;
+        s.r+=spd*dt;
+        if(s.r>maxR)s.r=Math.random()*8;
+        var x2=CX+Math.cos(s.a)*s.r,y2=CY+Math.sin(s.a)*s.r;
+        var rl=Math.min(spd*.07,s.r);
+        var x1=CX+Math.cos(s.a)*(s.r-rl),y1=CY+Math.sin(s.a)*(s.r-rl);
+        var fade=Math.min(s.r/(maxR*.35),1);
+        var a=(.35+.65*mult)*fade;
+        ctx.strokeStyle=s.gold?'rgba(212,175,55,'+a+')':'rgba(200,200,210,'+(a*.85)+')';
+        ctx.lineWidth=s.gold?1.4:1;
+        ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+      }
+    }
+
+    if(mode==='warp'){
+      var t=(now-t0)/1000;
+      if(t>=6.4){
+        mode='done';
+        cv.classList.add('gone');
+        startCountdown();
+        return;
+      }
+    }
+    raf=requestAnimationFrame(draw);
+  }
+  raf=requestAnimationFrame(draw);
+
+  /* ---------- Кнопка пролога ---------- */
+  document.getElementById('touchBtn').addEventListener('click',function(){
+    this.disabled=true;
+    document.querySelector('.prolog-inner').classList.add('fade');
+    mode='warp';
+    t0=performance.now();
+  });
+
+  /* ---------- Отсчёт рун ---------- */
+  var cd=document.getElementById('countdown');
+  var spans=cd.querySelectorAll('span');
+  function startCountdown(){
+    cd.classList.remove('hidden');
+    spans[0].classList.add('on');
+    setTimeout(function(){spans[1].classList.add('on');},900);
+    setTimeout(function(){spans[2].classList.add('on');},1800);
+    setTimeout(showSite,3200);
+  }
+
+  /* ---------- Показ сайта ---------- */
+  function showSite(){
+    document.getElementById('prolog').classList.add('gone');
+    document.querySelector('main').classList.add('on');
+    document.body.classList.remove('locked');
+    window.scrollTo(0,0);
+  }
+
+  /* ---------- Разгадать личность ---------- */
+  document.getElementById('revealBtn').addEventListener('click',function(){
+    this.disabled=true;
+    this.textContent='Открыто ✦';
+    document.getElementById('runeCards').classList.remove('locked');
+    setTimeout(function(){
+      document.getElementById('runes').scrollIntoView({behavior:'smooth'});
+    },1000);
+  });
+
+  /* ---------- Блоки I–V ---------- */
+  document.querySelectorAll('.block .head').forEach(function(h){
+    h.addEventListener('click',function(){
+      h.closest('.block').classList.toggle('open');
+    });
+  });
+
+  /* ---------- Письмо ---------- */
+  document.getElementById('letterBtn').addEventListener('click',function(){
+    this.disabled=true;
+    var L=document.getElementById('letter');
+    L.classList.remove('hidden');
+    requestAnimationFrame(function(){L.classList.add('on');});
+    setTimeout(function(){L.scrollIntoView({behavior:'smooth'});},120);
+  });
+
+  /* ---------- Появление по скроллу ---------- */
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting)e.target.classList.add('visible');
+    });
+  },{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+})();
+</script>
+</body>
+</html>
